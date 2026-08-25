@@ -2,7 +2,6 @@
 #include "parser.hpp"
 #include <cass/json.hpp>
 #include <fstream>
-#include <iostream>
 
 namespace cass {
 
@@ -25,30 +24,33 @@ Json::Json(std::initializer_list<Json> init) {
   }
 }
 
-Json Json::fromString(std::string json) {
+std::expected<cass::Json, std::string>
+cass::Json::string(std::string_view json) noexcept {
   cass::json::Lexer lexer;
 
   try {
-    lexer.tokenLine(json);
+    lexer.tokenLine(std::string(json));
     lexer.tokens.emplace_back(cass::json::TokenType::EOFI, "");
-
-    for (const auto &token : lexer.tokens) {
-      std::cout << token << "\n";
-    }
-    std::cout << "\n";
 
     json::Parser parser(lexer.tokens);
     return parser.parse();
-  } catch (const std::runtime_error &e) {
-    std::throw_with_nested(json_error("cass_json::Invalid json."));
+
+  } catch (const json::parser_error &e) {
+    return std::unexpected("cass::Json::string::Invalid json. Error at line " +
+                           std::to_string(e.getLine()) + ": " + e.what());
+  } catch (const std::exception &e) {
+    return std::unexpected("cass::Json::string::Invalid json: " +
+                           std::string(e.what()));
   }
 }
 
-Json Json::fromFile(const std::filesystem::path &path) {
+std::expected<Json, std::string>
+Json::file(const std::filesystem::path &path) noexcept {
   std::ifstream file(path);
 
   if (!file.is_open()) {
-    throw json_error("cass_json::File couldn't be opened: " + path.string());
+    return std::unexpected("cass::Json::file::File couldn't be opened: " +
+                           path.string());
   }
 
   std::string line;
@@ -64,22 +66,27 @@ Json Json::fromFile(const std::filesystem::path &path) {
     lexer.tokens.emplace_back(cass::json::TokenType::EOFI, "");
     lexer.tokens.back().setLine(i);
     json::Parser parser(lexer.tokens);
-    return parser.parse();
-  } catch (const json::parser_error &e) {
-    file.close();
-    std::string errorMsg =
-        "cass_json::Error parsing JSON at line " + std::to_string(e.getLine());
-    std::throw_with_nested(json_error(errorMsg));
-  } catch (const std::runtime_error &e) {
-    file.close();
-    std::string errorMsg =
-        "cass_json::Error parsing JSON at line " + std::to_string(i);
-    std::throw_with_nested(json_error(errorMsg));
-  }
 
-  file.close();
-  return Json();
+    // Devolvemos el objeto Json construido con éxito
+    return parser.parse();
+
+  } catch (const json::parser_error &e) {
+    return std::unexpected("cass::Json::file::Invalid json. Error at line " +
+                           std::to_string(e.getLine()) + ": " + e.what());
+  } catch (const std::exception &e) {
+    return std::unexpected("cass::Json::file::Invalid json. Error at line " +
+                           std::to_string(i) + ": " + e.what());
+  }
 }
+
+size_t Json::size() const {
+  if (const auto *arr = std::get_if<JsonArray>(&data))
+    return arr->size();
+  if (const auto *obj = std::get_if<JsonObject>(&data))
+    return obj->size();
+  throw json_error("size() called on non-array/object Json");
+}
+
 Json &Json::operator[](size_t index) {
   if (auto *arr = std::get_if<JsonArray>(&data)) {
     if (index >= arr->size())

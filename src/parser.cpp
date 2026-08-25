@@ -11,10 +11,12 @@ void Parser::match(TokenType tt) {
     }
   } else {
     hasErrosrs = true;
-    throw parser_error("parser_error::Unexpected token. Expected '" +
-                           std::string(Token::tokenTypeToString(tt)) +
-                           "' but found: " + current().string(),
-                       current().getLine());
+    throw parser_error(
+        "cass::json::parser_error::Unexpected token. Expected '" +
+            std::string(Token::tokenTypeToString(tt)) + "' after '" +
+            previous().getLexeme() + "' but found: '" + current().getLexeme() +
+            "'.",
+        current().getLine());
   }
 }
 

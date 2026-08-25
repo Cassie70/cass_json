@@ -23,6 +23,12 @@ private:
 
   const Token &current() const { return tokens[i]; }
   const Token &advance() { return tokens[i++]; }
+  const Token &previous() const {
+    if (i == 0) {
+      return tokens[i];
+    }
+    return tokens[i - 1];
+  }
 
 public:
   Parser(const std::vector<Token> &tokens) : tokens(tokens) {}

@@ -24,7 +24,7 @@ void Lexer::addTokenAndReset(TokenType token) {
 
 void Lexer::throwLexicalError(const std::string &message, int position,
                               char character) {
-  throw lexical_error("lexical_error::" + message +
+  throw lexical_error("cass::json::lexical_error::" + message +
                       " at position: " + std::to_string(position) +
                       " but found '" + std::string(1, character) + "'");
 }

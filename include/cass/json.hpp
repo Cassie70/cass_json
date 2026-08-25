@@ -1,6 +1,6 @@
 #pragma once
 #include <cstddef>
-#include <exception>
+#include <expected>
 #include <filesystem>
 #include <format>
 #include <iostream>
@@ -8,6 +8,7 @@
 #include <map>
 #include <stdexcept>
 #include <string>
+#include <type_traits>
 #include <variant>
 #include <vector>
 
@@ -22,6 +23,7 @@ class json_error : public std::runtime_error {
 public:
   json_error(const std::string &message) : std::runtime_error(message) {}
 };
+
 class Json {
 public:
 private:
@@ -30,16 +32,6 @@ private:
       data;
 
 public:
-  static void printException(const std::exception &e, int level = 0) {
-    std::string indent_str(level * 2, ' ');
-    if (const auto *json_err = dynamic_cast<const json_error *>(&e)) {
-      std::cout << indent_str << "JSON Error: " << json_err->what() << '\n';
-    } else {
-      std::cout << indent_str << "Error: " << e.what() << '\n';
-    }
-    throw e;
-  }
-
   Json(std::initializer_list<Json> init);
 
   Json() : data(nullptr) {}
@@ -52,38 +44,37 @@ public:
   Json(JsonArray v) : data(std::move(v)) {}
   Json(JsonObject v) : data(std::move(v)) {}
 
-  static Json fromString(std::string json);
-  static Json fromFile(const std::filesystem::path &path);
+  static std::expected<Json, std::string>
+  string(std::string_view json) noexcept;
+  static std::expected<Json, std::string>
+  file(const std::filesystem::path &path) noexcept;
 
-  bool isNull()   const { return std::holds_alternative<std::nullptr_t>(data); }
-  bool isBool()   const { return std::holds_alternative<bool>(data); }
-  bool isInt()    const { return std::holds_alternative<std::int64_t>(data); }
+  bool isNull() const { return std::holds_alternative<std::nullptr_t>(data); }
+  bool isBool() const { return std::holds_alternative<bool>(data); }
+  bool isInt() const { return std::holds_alternative<std::int64_t>(data); }
   bool isDouble() const { return std::holds_alternative<double>(data); }
   bool isNumber() const { return isInt() || isDouble(); }
   bool isString() const { return std::holds_alternative<std::string>(data); }
-  bool isArray()  const { return std::holds_alternative<JsonArray>(data); }
+  bool isArray() const { return std::holds_alternative<JsonArray>(data); }
   bool isObject() const { return std::holds_alternative<JsonObject>(data); }
 
-  size_t size() const {
-    if (const auto *arr = std::get_if<JsonArray>(&data))   return arr->size();
-    if (const auto *obj = std::get_if<JsonObject>(&data))  return obj->size();
-    throw json_error("size() called on non-array/object Json");
-  }
+  size_t size() const;
 
   template <typename T> T get() const {
-    if constexpr (std::is_same_v<T, int>) {
+    if constexpr (std::is_integral_v<T> && !std::is_same_v<T, bool>) {
       if (const auto *val = std::get_if<std::int64_t>(&data)) {
-        return static_cast<int>(*val);
+        return static_cast<T>(*val);
       }
-    } else if constexpr (std::is_same_v<T, float>) {
+    } else if constexpr (std::is_floating_point_v<T>) {
       if (const auto *val = std::get_if<double>(&data)) {
-        return static_cast<float>(*val);
+        return static_cast<T>(*val);
       }
     } else {
       if (const auto *val = std::get_if<T>(&data)) {
         return *val;
       }
     }
+
     throw json_error("Type mismatch in get<T>()");
   }
 
