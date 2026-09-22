@@ -1,7 +1,10 @@
 #include "lexer.hpp"
 #include "parser.hpp"
 #include <cass/json.hpp>
+#include <exception>
 #include <fstream>
+#include <iostream>
+#include <string>
 
 namespace cass {
 
@@ -29,17 +32,21 @@ cass::Json::string(std::string_view json) noexcept {
   cass::json::Lexer lexer;
 
   try {
-    lexer.tokenLine(std::string(json));
-    lexer.tokens.emplace_back(cass::json::TokenType::EOFI, "");
-
+    for (char c : std::string(json)) {
+      lexer.tokenize(c);
+    }
+    lexer.tokens.emplace_back(cass::json::TokenType::EOFI, "", 0);
     json::Parser parser(lexer.tokens);
     return parser.parse();
 
   } catch (const json::parser_error &e) {
     return std::unexpected("cass::Json::string::Invalid json. Error at line " +
                            std::to_string(e.getLine()) + ": " + e.what());
+  } catch (const json::lexical_error &e) {
+    return std::unexpected("cass::Json::string::Invalid json. Error at line " +
+                           std::to_string(e.getLine()) + ": " + e.what());
   } catch (const std::exception &e) {
-    return std::unexpected("cass::Json::string::Invalid json: " +
+    return std::unexpected("cass::Json::string::Invalid json. " +
                            std::string(e.what()));
   }
 }
@@ -53,29 +60,31 @@ Json::file(const std::filesystem::path &path) noexcept {
                            path.string());
   }
 
-  std::string line;
   cass::json::Lexer lexer;
-  int i = 0;
-
   try {
-    while (std::getline(file, line)) {
-      i++;
-      lexer.tokenLine(line, i);
+    char c;
+
+    while (file.get(c)) {
+      lexer.tokenize(c);
     }
 
-    lexer.tokens.emplace_back(cass::json::TokenType::EOFI, "");
-    lexer.tokens.back().setLine(i);
+    lexer.tokens.emplace_back(cass::json::TokenType::EOFI, "", 0);
+    for (const auto &t : lexer.tokens) {
+      std::cout << t << std::endl;
+    }
     json::Parser parser(lexer.tokens);
 
-    // Devolvemos el objeto Json construido con éxito
     return parser.parse();
 
   } catch (const json::parser_error &e) {
     return std::unexpected("cass::Json::file::Invalid json. Error at line " +
                            std::to_string(e.getLine()) + ": " + e.what());
-  } catch (const std::exception &e) {
+  } catch (const json::lexical_error &e) {
     return std::unexpected("cass::Json::file::Invalid json. Error at line " +
-                           std::to_string(i) + ": " + e.what());
+                           std::to_string(e.getLine()) + ": " + e.what());
+  } catch (const std::exception &e) {
+    return std::unexpected("cass::Json::string::Invalid json. " +
+                           std::string(e.what()));
   }
 }
 

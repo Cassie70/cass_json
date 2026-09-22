@@ -10,7 +10,7 @@ class Token {
 private:
   TokenType type;
   std::string lexeme;
-  int line = 0;
+  int line;
 
 public:
   inline static const std::unordered_map<TokenType, std::string_view>
@@ -35,7 +35,8 @@ public:
     }
     return "UNKNOWN";
   }
-  Token(TokenType type, std::string lexeme) : type(type), lexeme(lexeme) {}
+  Token(TokenType type, std::string lexeme, int line)
+      : type(type), lexeme(lexeme), line(line) {}
 
   const TokenType getType() const { return type; }
   int getLine() const { return line; }

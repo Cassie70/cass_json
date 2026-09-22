@@ -10,8 +10,13 @@
 namespace cass::json {
 
 class lexical_error : public std::runtime_error {
+private:
+  int line;
+
 public:
-  lexical_error(const std::string &message) : std::runtime_error(message) {}
+  lexical_error(const std::string &message, int line)
+      : std::runtime_error(message), line(line) {}
+  int getLine() const { return line; }
 };
 
 class Lexer {
@@ -50,6 +55,8 @@ private:
   State state = State::READ_CHAR;
   State previusState = State::READ_CHAR;
   std::string lexeme = "";
+  int i = 0;
+  int line = 1;
   char c;
 
   void nextState(State state);
@@ -61,8 +68,8 @@ private:
 public:
   std::vector<Token> tokens = {};
 
-  Lexer() = default;
+  Lexer();
 
-  void tokenLine(std::string line, int lineNumber = 1);
+  void tokenize(char c);
 };
 } // namespace cass::json
