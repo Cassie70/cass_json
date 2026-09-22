@@ -13,14 +13,14 @@ int main() {
 
   auto result = cass::Json::file("../../json.json");
 
-  if (result) {
-
-    auto json = *result;
-
-  } else {
-
+  if (!result) {
     std::cerr << result.error() << std::endl;
+    return -1;
   }
+
+  auto json = *result;
+
+  std::cout << json.get<float>() + 2 << std::endl;
 
   return 0;
 }

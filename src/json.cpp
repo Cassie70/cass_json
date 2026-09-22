@@ -3,7 +3,6 @@
 #include <cass/json.hpp>
 #include <exception>
 #include <fstream>
-#include <iostream>
 #include <string>
 
 namespace cass {
@@ -28,14 +27,18 @@ Json::Json(std::initializer_list<Json> init) {
 }
 
 std::expected<cass::Json, std::string>
-cass::Json::string(std::string_view json) noexcept {
+cass::Json::string(std::string_view json) {
   cass::json::Lexer lexer;
-
   try {
-    for (char c : std::string(json)) {
+    for (char c : json) {
       lexer.tokenize(c);
     }
-    lexer.tokens.emplace_back(cass::json::TokenType::EOFI, "", 0);
+    lexer.end();
+    /*
+    for (const auto &t : lexer.tokens) {
+      std::cout << t << std::endl;
+    }
+    */
     json::Parser parser(lexer.tokens);
     return parser.parse();
 
@@ -51,8 +54,7 @@ cass::Json::string(std::string_view json) noexcept {
   }
 }
 
-std::expected<Json, std::string>
-Json::file(const std::filesystem::path &path) noexcept {
+std::expected<Json, std::string> Json::file(const std::filesystem::path &path) {
   std::ifstream file(path);
 
   if (!file.is_open()) {
@@ -68,10 +70,12 @@ Json::file(const std::filesystem::path &path) noexcept {
       lexer.tokenize(c);
     }
 
-    lexer.tokens.emplace_back(cass::json::TokenType::EOFI, "", 0);
+    lexer.end();
+    /*
     for (const auto &t : lexer.tokens) {
       std::cout << t << std::endl;
     }
+    */
     json::Parser parser(lexer.tokens);
 
     return parser.parse();
@@ -83,7 +87,7 @@ Json::file(const std::filesystem::path &path) noexcept {
     return std::unexpected("cass::Json::file::Invalid json. Error at line " +
                            std::to_string(e.getLine()) + ": " + e.what());
   } catch (const std::exception &e) {
-    return std::unexpected("cass::Json::string::Invalid json. " +
+    return std::unexpected("cass::Json::file::Invalid json. " +
                            std::string(e.what()));
   }
 }

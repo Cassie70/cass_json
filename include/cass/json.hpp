@@ -44,10 +44,9 @@ public:
   Json(JsonArray v) : data(std::move(v)) {}
   Json(JsonObject v) : data(std::move(v)) {}
 
+  static std::expected<Json, std::string> string(std::string_view json);
   static std::expected<Json, std::string>
-  string(std::string_view json) noexcept;
-  static std::expected<Json, std::string>
-  file(const std::filesystem::path &path) noexcept;
+  file(const std::filesystem::path &path);
 
   bool isNull() const { return std::holds_alternative<std::nullptr_t>(data); }
   bool isBool() const { return std::holds_alternative<bool>(data); }

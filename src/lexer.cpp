@@ -88,9 +88,7 @@ void Lexer::tokenize(char c) {
     if (c == '\\') {
       nextState(State::ESCAPED);
     } else if (c == '"') {
-      state = State::READ_CHAR;
-      tokens.emplace_back(TokenType::STRING, lexeme, line);
-      lexeme.clear();
+      addTokenAndReset(TokenType::STRING);
     } else if (static_cast<unsigned char>(c) < 0x20) {
       throwLexicalError("Unescaped control character in string.", i, c);
     } else {
@@ -257,4 +255,74 @@ void Lexer::tokenize(char c) {
 
   i++;
 }
+
+void Lexer::end() {
+  switch (state) {
+  case State::READ_CHAR:
+    break;
+  case State::NUMBER:
+    addTokenAndReset(TokenType::NUMBER_INT);
+    break;
+  case State::FRACTION:
+    // Cero (o -0) sin punto decimal
+    addTokenAndReset(TokenType::NUMBER_INT);
+    break;
+  case State::FRACTION_NUMBER:
+    if (!lexeme.empty() && lexeme.back() == '.') {
+      throwLexicalError("Expected digit after decimal point.", i, '.');
+    }
+    addTokenAndReset(TokenType::NUMBER_FLOAT);
+    break;
+  case State::EXPONENT_NUMBER:
+    if (previusState == State::FRACTION_NUMBER) {
+      addTokenAndReset(TokenType::NUMBER_FLOAT);
+    } else {
+      addTokenAndReset(TokenType::NUMBER_INT);
+    }
+    break;
+  case State::RESERVED_WORD: {
+    auto it = reservedWords.find(lexeme);
+    if (it != reservedWords.end()) {
+      addTokenAndReset(it->second);
+    } else {
+      throw lexical_error("cass::json::lexical_error::Invalid Token '" +
+                              lexeme + "'. at position: " + std::to_string(i),
+                          line);
+    }
+    break;
+  }
+  case State::STRING:
+    throw lexical_error(
+        "cass::json::lexical_error::Unterminated string at position: " +
+            std::to_string(i),
+        line);
+  case State::NEGATIVE_NUMBER:
+    throw lexical_error(
+        "cass::json::lexical_error::Expected a number after '-' at position: " +
+            std::to_string(i),
+        line);
+  case State::EXPONENT:
+  case State::EXPONENT_SIGN:
+    throw lexical_error(
+        "cass::json::lexical_error::Expected exponent number at position: " +
+            std::to_string(i),
+        line);
+  case State::ESCAPED:
+  case State::ESCAPED_HEX1:
+  case State::ESCAPED_HEX2:
+  case State::ESCAPED_HEX3:
+  case State::ESCAPED_HEX4:
+    throw lexical_error(
+        "cass::json::lexical_error::Unfinished escape sequence at position: " +
+            std::to_string(i),
+        line);
+  default:
+    throw lexical_error(
+        "cass::json::lexical_error::Unexpected end of input at position: " +
+            std::to_string(i),
+        line);
+  }
+  tokens.emplace_back(TokenType::EOFI, "", line);
+}
+
 }; // namespace cass::json

@@ -7,7 +7,7 @@ void Parser::match(TokenType tt) {
   if (current().getType() == tt) {
     if (current().getType() != TokenType::EOFI) {
       advance();
-      std::cout << "Match " << current().string() << "\n";
+      // std::cout << "Match " << current().string() << "\n";
     }
   } else {
     hasErrosrs = true;

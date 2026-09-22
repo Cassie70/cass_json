@@ -71,5 +71,6 @@ public:
   Lexer();
 
   void tokenize(char c);
+  void end();
 };
 } // namespace cass::json
