@@ -1,11 +1,16 @@
-#pragma once
-#include <iostream>
+module;
+
+#include <ostream>
 #include <string>
+#include <string_view>
 #include <unordered_map>
 
-#include "tokenType.hpp"
+export module cass.json.token;
 
-namespace cass::json {
+import cass.json.token_type;
+
+export namespace cass::json {
+
 class Token {
 private:
   TokenType type;
@@ -52,4 +57,5 @@ public:
     return os;
   }
 };
+
 } // namespace cass::json

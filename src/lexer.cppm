@@ -1,13 +1,16 @@
-#pragma once
+module;
+
 #include <map>
 #include <stdexcept>
 #include <string>
 #include <vector>
 
-#include "token.hpp"
-#include "tokenType.hpp"
+export module cass.json.lexer;
 
-namespace cass::json {
+import cass.json.token;
+import cass.json.token_type;
+
+export namespace cass::json {
 
 class lexical_error : public std::runtime_error {
 private:
@@ -53,7 +56,6 @@ private:
   std::vector<char> escaped = {'"', '\\', '/', 'b', 'f', 'n', 'r', 't', 'u'};
 
   State state = State::READ_CHAR;
-  State previusState = State::READ_CHAR;
   std::string lexeme = "";
   int i = 0;
   int line = 1;
@@ -73,4 +75,5 @@ public:
   void tokenize(char c);
   void end();
 };
+
 } // namespace cass::json

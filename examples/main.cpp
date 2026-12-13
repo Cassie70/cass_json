@@ -1,10 +1,8 @@
-#include <cass/json.hpp>
 #include <iostream>
 #include <ostream>
 #include <windows.h>
 
-#include "cass/json.hpp"
-#include <iostream>
+import cass.json;
 
 int main() {
 

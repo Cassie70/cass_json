@@ -1,5 +1,6 @@
-#pragma once
-namespace cass::json {
+export module cass.json.token_type;
+
+export namespace cass::json {
 
 enum class TokenType {
   // RESERVED WORDS
@@ -20,4 +21,5 @@ enum class TokenType {
   //
   EOFI
 };
-}
+
+} // namespace cass::json

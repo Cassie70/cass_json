@@ -1,9 +1,18 @@
-#include "lexer.hpp"
-#include "parser.hpp"
-#include <cass/json.hpp>
-#include <exception>
+module;
+
+#include <cstddef>
+#include <expected>
+#include <filesystem>
 #include <fstream>
 #include <string>
+#include <string_view>
+#include <utility>
+#include <variant>
+
+module cass.json;
+
+import cass.json.lexer;
+import cass.json.parser;
 
 namespace cass {
 

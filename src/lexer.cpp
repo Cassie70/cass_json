@@ -1,18 +1,20 @@
+module;
+
 #include <algorithm>
 #include <cctype>
 #include <map>
 #include <string>
 #include <vector>
 
-#include "lexer.hpp"
-#include "tokenType.hpp"
+module cass.json.lexer;
+
+import cass.json.token;
+import cass.json.token_type;
 
 namespace cass::json {
 
 Lexer::Lexer() {
-  int initialSize = tokens.size();
   state = State::READ_CHAR;
-  previusState = state;
   lexeme = "";
   i = 0;
   line = 1;
@@ -103,7 +105,6 @@ void Lexer::tokenize(char c) {
     } else if (c == '.') {
       nextState(State::FRACTION_NUMBER);
     } else if (c == 'e' || c == 'E') {
-      previusState = state;
       nextState(State::EXPONENT);
     } else {
       addTokenAndReset(TokenType::NUMBER_INT);
@@ -136,7 +137,6 @@ void Lexer::tokenize(char c) {
     if (std::isdigit(c)) {
       nextState(State::FRACTION_NUMBER);
     } else if (c == 'e' || c == 'E') {
-      previusState = state;
       nextState(State::EXPONENT);
     } else {
       addTokenAndReset(TokenType::NUMBER_FLOAT);
@@ -160,12 +160,8 @@ void Lexer::tokenize(char c) {
     if (std::isdigit(c)) {
       nextState(State::EXPONENT_NUMBER);
     } else {
-      if (previusState == State::FRACTION_NUMBER) {
-        addTokenAndReset(TokenType::NUMBER_FLOAT);
-      } else {
-        addTokenAndReset(TokenType::NUMBER_INT);
-      }
-
+      // Un exponente siempre representa un número real.
+      addTokenAndReset(TokenType::NUMBER_FLOAT);
       tokenize(c);
     }
     break;
@@ -274,11 +270,7 @@ void Lexer::end() {
     addTokenAndReset(TokenType::NUMBER_FLOAT);
     break;
   case State::EXPONENT_NUMBER:
-    if (previusState == State::FRACTION_NUMBER) {
-      addTokenAndReset(TokenType::NUMBER_FLOAT);
-    } else {
-      addTokenAndReset(TokenType::NUMBER_INT);
-    }
+    addTokenAndReset(TokenType::NUMBER_FLOAT);
     break;
   case State::RESERVED_WORD: {
     auto it = reservedWords.find(lexeme);
@@ -325,4 +317,4 @@ void Lexer::end() {
   tokens.emplace_back(TokenType::EOFI, "", line);
 }
 
-}; // namespace cass::json
+} // namespace cass::json

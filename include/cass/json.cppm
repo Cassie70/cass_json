@@ -1,18 +1,24 @@
-#pragma once
+module;
+
 #include <cstddef>
+#include <cstdint>
 #include <expected>
 #include <filesystem>
 #include <format>
-#include <iostream>
 #include <iterator>
 #include <map>
+#include <ostream>
 #include <stdexcept>
 #include <string>
+#include <string_view>
 #include <type_traits>
 #include <variant>
 #include <vector>
 
-namespace cass {
+// Módulo público: los consumidores sólo hacen `import cass.json;`.
+export module cass.json;
+
+export namespace cass {
 
 class Json;
 
@@ -148,9 +154,10 @@ public:
     return os;
   }
 };
+
 } // namespace cass
 
-template <> struct std::formatter<cass::Json> {
+export template <> struct std::formatter<cass::Json> {
   int indent_size = 2;
 
   constexpr auto parse(std::format_parse_context &ctx) {

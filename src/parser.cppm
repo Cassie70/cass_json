@@ -1,10 +1,16 @@
-#pragma once
-#include "token.hpp"
-#include "tokenType.hpp"
+module;
 
-#include <cass/json.hpp>
+#include <stdexcept>
+#include <string>
+#include <vector>
 
-namespace cass::json {
+export module cass.json.parser;
+
+import cass.json;
+import cass.json.token;
+import cass.json.token_type;
+
+export namespace cass::json {
 
 class parser_error : public std::runtime_error {
   int line;
@@ -46,4 +52,5 @@ private:
   Json member();
   Json elements();
 };
+
 } // namespace cass::json

@@ -1,4 +1,4 @@
-cmake_minimum_required(VERSION 3.20)
+cmake_minimum_required(VERSION 3.31)
 
 project(cassJson
     VERSION 1.0.0
@@ -9,20 +9,35 @@ project(cassJson
 # Library
 # ========================
 
-add_library(cass_json
-    src/json.cpp
-    src/parser.cpp
-    src/lexer.cpp
-)
+add_library(cass_json)
 
 add_library(cass::json ALIAS cass_json)
 
-target_include_directories(cass_json
+# Cada componente es un módulo propio: la interfaz vive en el .cppm y la
+# implementación en el .cpp (unidad de implementación, `module nombre;`).
+#
+#   include/cass/json.cppm  -> cass.json           (interfaz pública)
+#   src/json.cpp            -> cass.json           (implementación)
+#   src/token_type.cppm     -> cass.json.token_type
+#   src/token.cppm          -> cass.json.token
+#   src/lexer.cppm          -> cass.json.lexer     (interfaz)
+#   src/lexer.cpp           -> cass.json.lexer     (implementación)
+#   src/parser.cppm         -> cass.json.parser    (interfaz)
+#   src/parser.cpp          -> cass.json.parser    (implementación)
+#
+# Las unidades de implementación se listan como fuentes PRIVATE normales.
+target_sources(cass_json
     PUBLIC
-        ${CMAKE_CURRENT_SOURCE_DIR}/include
-
+        FILE_SET CXX_MODULES FILES
+            include/cass/json.cppm
+            src/token_type.cppm
+            src/token.cppm
+            src/lexer.cppm
+            src/parser.cppm
     PRIVATE
-        ${CMAKE_CURRENT_SOURCE_DIR}/src
+        src/json.cpp
+        src/lexer.cpp
+        src/parser.cpp
 )
 
 target_compile_features(cass_json
